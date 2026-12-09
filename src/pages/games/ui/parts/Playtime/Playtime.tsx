@@ -11,13 +11,9 @@ import s from './Playtime.module.scss'
 
 interface PlaytimeProps {
   gameId: GameId | null
-  isEnabled?: boolean
 }
 
-export const Playtime = ({
-  gameId,
-  isEnabled = import.meta.env.DEV
-}: PlaytimeProps): JSX.Element | null => {
+export const Playtime = ({ gameId }: PlaytimeProps): JSX.Element | null => {
   const played = usePlaytimeLabel(gameId)
   const [visiblePlaytime, setVisiblePlaytime] = useState(played)
 
@@ -32,7 +28,7 @@ export const Playtime = ({
     setVisiblePlaytime(played)
   }, [played])
 
-  if (!isEnabled || !visiblePlaytime) {
+  if (!visiblePlaytime) {
     return null
   }
 
