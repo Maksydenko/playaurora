@@ -1,4 +1,4 @@
-import { type FC, useEffect, useRef, useState } from 'react'
+import { type JSX, useEffect, useRef, useState } from 'react'
 
 import { clsx } from 'clsx'
 import { useAtom } from 'jotai'
@@ -14,7 +14,15 @@ import {
   useWindowListener
 } from '@/shared/model'
 
-import { type Game, gameData, type Service, serviceData } from '../model'
+import {
+  type Game,
+  gameData,
+  type Service,
+  serviceData,
+  useRecordPlaytime
+} from '../model'
+
+import { Playtime } from './parts'
 
 import s from './Games.module.scss'
 
@@ -22,19 +30,26 @@ interface GamesProps {
   className?: string
 }
 
-export const Games: FC<GamesProps> = ({ className }) => {
+export const Games = ({ className }: GamesProps): JSX.Element => {
   const [activeIndex, setActiveIndex] = useState(serviceData.length)
   const containerRef = useRef<HTMLUListElement | null>(null)
 
   const [gameId, setGameId] = useAtom(gameAtom)
 
-  const cardSize = getPropertyValue('--cardSize')
-  const cardGap = getPropertyValue('--cardGap')
+  useRecordPlaytime()
+
+  const cardSize = getPropertyValue('--card-size')
+  const cardGap = getPropertyValue('--card-gap')
 
   const translateX =
     activeIndex > 1
       ? (cardSize + cardGap) * (activeIndex - 1) - cardSize / 2.6
       : 0
+
+  const activeGame =
+    activeIndex >= serviceData.length
+      ? gameData[activeIndex - serviceData.length]
+      : undefined
 
   const nextGame = () => {
     setActiveIndex(prev =>
@@ -150,6 +165,9 @@ export const Games: FC<GamesProps> = ({ className }) => {
     }
   })
 
+  /**
+   * Slides the carousel to the active card.
+   */
   useEffect(() => {
     const containerElement = containerRef.current
 
@@ -193,6 +211,7 @@ export const Games: FC<GamesProps> = ({ className }) => {
           </li>
         ))}
       </ul>
+      <Playtime gameId={activeGame?.id ?? null} />
     </div>
   )
 }

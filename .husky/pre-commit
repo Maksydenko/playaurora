@@ -1,4 +1,3 @@
-cd front
 bun tsc
 bun lint
 bun stylelint

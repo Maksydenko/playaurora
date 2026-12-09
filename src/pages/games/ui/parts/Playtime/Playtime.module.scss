@@ -1,0 +1,30 @@
+@use '@/app/styles/module' as m;
+
+.playtime {
+  position: fixed;
+  right: 230px;
+  bottom: 216px;
+
+  // .playtime__body
+
+  &__body {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    min-height: 74px;
+    padding: 0 20px;
+    font-size: 28px;
+    font-weight: 600;
+    color: m.$main-color;
+    background: rgb(0 0 0 / 0.45);
+    border-radius: 20px;
+  }
+
+  // .playtime__icon
+
+  &__icon {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+  }
+}

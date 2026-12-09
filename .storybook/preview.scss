@@ -1,0 +1,17 @@
+@use '../src/app/styles/module' as m;
+
+:root {
+  --dark-color: #{m.$dark-color};
+  --focus-ring-color: #{m.$focus-ring-color};
+  --light-color: #{m.$light-color};
+  --main-bg-gradient: #{m.$main-bg-gradient};
+  --main-color: #{m.$main-color};
+  --main-color-80: #{m.$main-color-80};
+}
+
+.sb-show-main,
+.sbdocs-preview,
+.docs-story {
+  // Storybook paints the canvas and docs preview after these styles.
+  background: var(--main-bg-gradient) !important;
+}
