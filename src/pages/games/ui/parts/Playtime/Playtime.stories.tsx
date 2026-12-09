@@ -18,7 +18,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: {
-    gameId: GameId.CrossyRoad,
-    isEnabled: true
+    gameId: GameId.CrossyRoad
   }
 }
