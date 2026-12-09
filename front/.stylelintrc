@@ -1,5 +1,5 @@
 {
-  "ignoreFiles": ["dist/**"],
+  "ignoreFiles": ["dist/**", "storybook-static/**"],
   "extends": [
     "stylelint-config-recess-order",
     "stylelint-config-recommended-scss"

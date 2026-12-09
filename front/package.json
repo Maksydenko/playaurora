@@ -7,6 +7,8 @@
     "dev": "vite --port 3000",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -71,6 +73,11 @@
     "stylelint-config-recommended-scss": "^17.0.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.1",
-    "web-vitals": "^5.1.0"
+    "web-vitals": "^5.1.0",
+    "storybook": "^11.0.3",
+    "@storybook/tanstack-react": "^11.0.3",
+    "@storybook/addon-a11y": "^11.0.3",
+    "@storybook/addon-docs": "^11.0.3",
+    "eslint-plugin-storybook": "^11.0.3"
   }
 }

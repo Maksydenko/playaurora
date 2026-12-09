@@ -2,6 +2,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import rcPlugin from 'eslint-plugin-react'
 import rcHooksPlugin from 'eslint-plugin-react-hooks'
 import simpleImportSortPlugin from 'eslint-plugin-simple-import-sort'
+import storybook from 'eslint-plugin-storybook'
 import tsdoc from 'eslint-plugin-tsdoc'
 import unusedImports from 'eslint-plugin-unused-imports'
 import { dirname } from 'path'
@@ -16,7 +17,7 @@ const directoryName = dirname(filename)
 const flatCompat = new FlatCompat({ baseDirectory: directoryName })
 
 const eslintConfig = [
-  { ignores: ['dist', 'node_modules', 'plopfile.js'] },
+  { ignores: ['dist', 'node_modules', 'plopfile.js', 'storybook-static'] },
   ...flatCompat.extends(
     'plugin:perfectionist/recommended-natural-legacy',
     'plugin:@typescript-eslint/recommended'
@@ -233,7 +234,8 @@ const eslintConfig = [
       '@typescript-eslint/no-unsafe-call': 'off',
       'tsdoc/syntax': 'warn'
     }
-  }
+  },
+  ...storybook.configs['flat/recommended']
 ]
 
 export default eslintConfig
