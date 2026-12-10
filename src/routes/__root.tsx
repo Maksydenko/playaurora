@@ -1,4 +1,4 @@
-import { TanStackDevtools } from '@tanstack/react-devtools'
+import { TanstackDevtools } from '@tanstack/react-devtools'
 import { createRootRoute, Outlet, redirect } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
@@ -19,7 +19,7 @@ export const Route = createRootRoute({
     <>
       <Outlet />
       {import.meta.env.DEV && (
-        <TanStackDevtools
+        <TanstackDevtools
           config={{
             position: 'bottom-right'
           }}
