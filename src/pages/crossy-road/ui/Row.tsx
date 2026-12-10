@@ -13,15 +13,15 @@ interface RowProps extends Partial<RowData> {
   rowIndex: number
 }
 
-export const Row = memo<RowProps>(function Row({
-  direction = Direction.Left,
-  rowIndex,
-  speed,
-  trees,
-  type = TileType.Grass,
-  vehicles
-}) {
-  return (
+export const Row = memo<RowProps>(
+  ({
+    direction = Direction.Left,
+    rowIndex,
+    speed,
+    trees,
+    type = TileType.Grass,
+    vehicles
+  }) => (
     <group position={[0, rowIndex * Tile.Size, 0]}>
       <Tiles isGrass={type === TileType.Grass} />
 
@@ -44,4 +44,4 @@ export const Row = memo<RowProps>(function Row({
       ))}
     </group>
   )
-})
+)

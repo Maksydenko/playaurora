@@ -38,7 +38,7 @@ export const usePlaytimeLabel = (
     const unsubscribe = playtimeStorage.subscribe(sync)
 
     const handleStorage = (e: StorageEvent) => {
-      if (e.key !== playtime.storageKey) {
+      if (e.key !== null && e.key !== playtime.storageKey) {
         return
       }
 

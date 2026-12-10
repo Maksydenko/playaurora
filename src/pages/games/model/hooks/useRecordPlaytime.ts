@@ -25,73 +25,82 @@ const holdUntil = (signal: AbortSignal): Promise<void> =>
     )
   })
 
-const delay = (milliseconds: number, signal: AbortSignal): Promise<void> =>
-  new Promise(resolve => {
-    if (signal.aborted) {
-      resolve()
-
-      return
-    }
-
-    const timeoutId = window.setTimeout(resolve, milliseconds)
-
-    signal.addEventListener(
-      'abort',
-      () => {
-        window.clearTimeout(timeoutId)
-        resolve()
-      },
-      { once: true }
-    )
-  })
+const isAbortError = (err: unknown): boolean =>
+  err instanceof DOMException && err.name === 'AbortError'
 
 /**
  * Saves time spent in the open game while this browser tab is allowed to record.
  *
  * @remarks
- * A hidden or unfocused tab does not add time. When the browser supports the
- * Web Locks API, only one tab holds the recorder, so another open tab cannot
- * count the same session.
+ * A hidden or unfocused tab does not add time. The shared lock name is
+ * intentional, so two tabs cannot record at the same time. When the browser
+ * supports the Web Locks API, the next tab waits in the queue until the holder
+ * releases the lock. Accumulated time is saved at the heartbeat interval, then
+ * again when the session ends.
  */
 export const useRecordPlaytime = (): void => {
   const gameId = useAtomValue(gameAtom)
 
   /**
-   * Remembers when the open game became the active tab and writes the difference
-   * when that session ends.
+   * Remembers when the open game became the active tab and writes that time
+   * while the session stays open.
    *
    * @remarks
-   * The total is saved on tab hide, window blur, page close, and when the game
-   * closes. Nothing is written on a timer, so a crash before one of those
-   * events drops only the current session.
+   * Time already accumulated is stored at the heartbeat interval. Hide, blur,
+   * page close, and closing the game store whatever is left, so a crash keeps
+   * the saved time and drops only the unfinished interval.
    */
   useEffect(() => {
     if (!gameId) {
       return
     }
 
-    let sessionStartedAt: null | number = null
+    let heartbeatId: null | number = null
     let isStopped = false
+    let sessionStartedAt: null | number = null
     const lifetimeAbort = new AbortController()
 
-    const beginSession = () => {
-      sessionStartedAt = Date.now()
+    const clearHeartbeat = () => {
+      if (heartbeatId === null) {
+        return
+      }
+
+      window.clearInterval(heartbeatId)
+      heartbeatId = null
     }
 
-    const endSession = () => {
+    const saveElapsed = () => {
       if (sessionStartedAt === null) {
         return
       }
 
-      const elapsed = Date.now() - sessionStartedAt
-
-      sessionStartedAt = null
+      const elapsed = Math.floor(performance.now() - sessionStartedAt)
 
       if (elapsed <= 0) {
         return
       }
 
-      playtimeStorage.add(gameId, elapsed)
+      // Whole milliseconds only: the fractional remainder stays on the anchor.
+      if (!playtimeStorage.add(gameId, elapsed)) {
+        return
+      }
+
+      sessionStartedAt += elapsed
+    }
+
+    const beginSession = () => {
+      if (sessionStartedAt !== null) {
+        return
+      }
+
+      sessionStartedAt = performance.now()
+      heartbeatId = window.setInterval(saveElapsed, playtime.heartbeatMs)
+    }
+
+    const endSession = () => {
+      clearHeartbeat()
+      saveElapsed()
+      sessionStartedAt = null
     }
 
     const isTabActive = (): boolean =>
@@ -108,6 +117,7 @@ export const useRecordPlaytime = (): void => {
         const finish = () => {
           document.removeEventListener('visibilitychange', onActive)
           window.removeEventListener('focus', onActive)
+          lifetimeAbort.signal.removeEventListener('abort', finish)
           resolve()
         }
 
@@ -139,6 +149,7 @@ export const useRecordPlaytime = (): void => {
         const sessionAbort = new AbortController()
 
         const stopSession = () => {
+          endSession()
           sessionAbort.abort()
         }
 
@@ -152,50 +163,56 @@ export const useRecordPlaytime = (): void => {
 
         document.addEventListener('visibilitychange', onHide)
         window.addEventListener('blur', stopSession)
+        window.addEventListener('pagehide', stopSession, { once: true })
         lifetimeAbort.signal.addEventListener('abort', stopSession, {
           once: true
         })
-        window.addEventListener('pagehide', stopSession, { once: true })
 
-        let didHold = false
+        const runSession = async () => {
+          if (sessionAbort.signal.aborted || !isTabActive()) {
+            return
+          }
+
+          beginSession()
+
+          try {
+            await holdUntil(sessionAbort.signal)
+          } finally {
+            endSession()
+          }
+        }
 
         try {
           if (navigator.locks) {
             await navigator.locks.request(
               playtime.lockName,
-              { ifAvailable: true },
-              async lock => {
-                if (!lock) {
-                  return
-                }
-
-                didHold = true
-                beginSession()
-                await holdUntil(sessionAbort.signal)
-                endSession()
-              }
+              { signal: sessionAbort.signal },
+              runSession
             )
           } else {
-            didHold = true
-            beginSession()
-            await holdUntil(sessionAbort.signal)
-            endSession()
+            // No Web Locks API: tabs are not coordinated, but only one window has focus.
+            await runSession()
+          }
+        } catch (err) {
+          if (!isAbortError(err)) {
+            throw err
           }
         } finally {
           document.removeEventListener('visibilitychange', onHide)
           window.removeEventListener('blur', stopSession)
           window.removeEventListener('pagehide', stopSession)
+          lifetimeAbort.signal.removeEventListener('abort', stopSession)
         }
-
-        if (isStopped || didHold || !isTabActive()) {
-          continue
-        }
-
-        await delay(playtime.lockRetryMs, lifetimeAbort.signal)
       }
     }
 
-    void recordWhileActive()
+    void recordWhileActive().catch((err: unknown) => {
+      if (isAbortError(err)) {
+        return
+      }
+
+      console.error('Failed to record playtime', err)
+    })
 
     return () => {
       isStopped = true

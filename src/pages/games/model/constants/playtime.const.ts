@@ -1,11 +1,11 @@
 import { Time } from '@/shared/model'
 
 /**
- * Where playtime is stored, which tab may record it, and how soon another tab
- * retries when the recorder is already taken.
+ * Where playtime is stored, which tab may record it, and how often an open
+ * session is saved.
  */
 export const playtime = {
+  heartbeatMs: Time.MillisecondsInMinute,
   lockName: 'playtime',
-  lockRetryMs: Time.MillisecondsInSecond,
   storageKey: 'playtime'
 } as const
