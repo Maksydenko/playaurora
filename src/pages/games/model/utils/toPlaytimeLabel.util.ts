@@ -9,13 +9,13 @@ export interface PlaytimeLabel {
 }
 
 /**
- * Formats stored playtime as floored minutes, then as the nearest hour.
+ * Formats stored playtime as floored minutes, then as floored hours.
  *
  * @param milliseconds - Elapsed playtime saved for a game.
  * @returns Badge text, or `null` when the floored duration is still zero.
  */
 export const toPlaytimeLabel = (milliseconds: number): null | PlaytimeLabel => {
-  const hours = Math.round(milliseconds / Time.MillisecondsInHour)
+  const hours = Math.floor(milliseconds / Time.MillisecondsInHour)
 
   if (milliseconds >= Time.MillisecondsInHour) {
     return {
