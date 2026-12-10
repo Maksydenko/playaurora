@@ -1,3 +1,4 @@
+import type { ESLint, Linter } from 'eslint'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import rcPlugin from 'eslint-plugin-react'
 import rcHooksPlugin from 'eslint-plugin-react-hooks'
@@ -16,13 +17,8 @@ const directoryName = dirname(filename)
 
 const flatCompat = new FlatCompat({ baseDirectory: directoryName })
 
-const eslintConfig = [
+const eslintConfig: Linter.Config[] = [
   { ignores: ['dist', 'node_modules', 'plopfile.js', 'storybook-static'] },
-  ...flatCompat.extends(
-    'plugin:perfectionist/recommended-natural-legacy',
-    'plugin:@typescript-eslint/recommended'
-  ),
-  jsxA11y.flatConfigs.recommended,
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
@@ -35,19 +31,25 @@ const eslintConfig = [
     },
     plugins: {
       react: rcPlugin,
-      'react-hooks': rcHooksPlugin,
+      'react-hooks': rcHooksPlugin as ESLint.Plugin,
       'simple-import-sort': simpleImportSortPlugin,
       'unused-imports': unusedImports
-    },
+    }
+  },
+  ...flatCompat.extends(
+    'plugin:@typescript-eslint/recommended',
+    'plugin:perfectionist/recommended-natural-legacy'
+  ),
+  jsxA11y.flatConfigs.recommended,
+  {
+    files: ['eslint.config.ts'],
     rules: {
-      '@typescript-eslint/no-inferrable-types': [
-        'error',
-        {
-          ignoreParameters: false,
-          ignoreProperties: false
-        }
-      ],
-      '@typescript-eslint/no-unused-vars': 'off',
+      'perfectionist/sort-objects': 'off'
+    }
+  },
+  {
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    rules: {
       'arrow-body-style': ['error', 'as-needed'],
       curly: ['error', 'all'],
       eqeqeq: ['error', 'always', { null: 'ignore' }],
@@ -126,12 +128,8 @@ const eslintConfig = [
           prev: ['do', 'for', 'if', 'switch', 'try', 'while', 'with']
         }
       ],
-      'perfectionist/sort-imports': 'off',
-      'perfectionist/sort-jsx-props': 'off',
       'prefer-template': 'error',
       quotes: ['error', 'single', { avoidEscape: true }],
-      'react-hooks/exhaustive-deps': 'warn',
-      'react-hooks/rules-of-hooks': 'error',
       'react/button-has-type': 'error',
       'react/jsx-curly-brace-presence': [
         'warn',
@@ -153,6 +151,8 @@ const eslintConfig = [
       ],
       'react/no-array-index-key': 'warn',
       'react/self-closing-comp': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/rules-of-hooks': 'error',
       'simple-import-sort/imports': [
         'warn',
         {
@@ -205,7 +205,10 @@ const eslintConfig = [
           vars: 'all',
           varsIgnorePattern: '^_'
         }
-      ]
+      ],
+      'perfectionist/sort-imports': 'off',
+      'perfectionist/sort-jsx-props': 'off',
+      '@typescript-eslint/no-unused-vars': 'off'
     }
   },
   {
@@ -230,12 +233,19 @@ const eslintConfig = [
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-import-type-side-effects': 'error',
+      '@typescript-eslint/no-inferrable-types': [
+        'error',
+        {
+          ignoreParameters: false,
+          ignoreProperties: false
+        }
+      ],
       '@typescript-eslint/no-unsafe-argument': 'warn',
       '@typescript-eslint/no-unsafe-call': 'off',
       'tsdoc/syntax': 'warn'
     }
   },
-  ...storybook.configs['flat/recommended']
+  ...(storybook.configs['flat/recommended'] as Linter.Config[])
 ]
 
 export default eslintConfig
