@@ -10,7 +10,7 @@ interface RowTilesProps {
   isGrass: boolean
 }
 
-export const Tiles = memo(function Tiles({ isGrass }: RowTilesProps) {
+export const Tiles = memo(({ isGrass }: RowTilesProps) => {
   const centerRef = useRef<THREE.InstancedMesh>(null)
   const leftRef = useRef<THREE.InstancedMesh>(null)
   const rightRef = useRef<THREE.InstancedMesh>(null)
