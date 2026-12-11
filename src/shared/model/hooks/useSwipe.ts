@@ -17,29 +17,29 @@ const directionFromSwipe = (
   return swipeY > 0 ? Direction.Down : Direction.Up
 }
 
-const isTouchInput = (event: Event): boolean => {
-  if (event.type.startsWith('touch')) {
+const isTouchInput = (e: Event): boolean => {
+  if (e.type.startsWith('touch')) {
     return true
   }
 
-  return (
-    'pointerType' in event && (event as PointerEvent).pointerType === 'touch'
-  )
+  return 'pointerType' in e && (e as PointerEvent).pointerType === 'touch'
 }
 
 /**
  * Reports swipes and taps from touch input.
  *
- * @param onSwipe - Called with the cardinal direction of a completed swipe.
+ * @param onSwipe - Called with the direction of a completed swipe.
  * @param onTap - Called when the gesture is a tap.
+ * @param toDirection - Maps the finger movement to a direction. Omit it to use the library swipe axis.
  * @remarks Listens for pointer events on `window` through `@use-gesture/react`. A tap and a swipe are whatever that library reports. Mouse and pen input are ignored.
  */
 export const useSwipe = (
   onSwipe: (dir: Direction) => void,
-  onTap?: () => void
+  onTap?: () => void,
+  toDirection?: (dx: number, dy: number) => Direction | null
 ): void => {
   useDrag(
-    ({ event, last, swipe: [swipeX, swipeY], tap }) => {
+    ({ event, last, movement: [dx, dy], swipe: [swipeX, swipeY], tap }) => {
       if (!last || !isTouchInput(event)) {
         return
       }
@@ -50,7 +50,13 @@ export const useSwipe = (
         return
       }
 
-      const direction = directionFromSwipe(swipeX, swipeY)
+      if (toDirection && swipeX === 0 && swipeY === 0) {
+        return
+      }
+
+      const direction = toDirection
+        ? toDirection(dx, dy)
+        : directionFromSwipe(swipeX, swipeY)
 
       if (!direction) {
         return

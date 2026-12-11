@@ -19,6 +19,35 @@ import type { PlayerState } from '../types'
 const MAX_LEAPS_QUEUE = 2
 
 /**
+ * Maps a finger delta to a hop. Positive y points down the screen.
+ *
+ * Down-right steps right, down-left steps down, up-left steps left, and up-right steps up.
+ */
+const directionFromDiagonal = (dx: number, dy: number): Direction | null => {
+  if (dx === 0 && dy === 0) {
+    return null
+  }
+
+  if (dx > 0 && dy >= 0) {
+    return Direction.Right
+  }
+
+  if (dy > 0 && dx <= 0) {
+    return Direction.Down
+  }
+
+  if (dx < 0 && dy <= 0) {
+    return Direction.Left
+  }
+
+  if (dx >= 0 && dy < 0) {
+    return Direction.Up
+  }
+
+  return null
+}
+
+/**
  * Queues a hop from the keyboard, the gamepad, or a swipe.
  *
  * @param playerState - Pose and the hops still waiting to play.
@@ -119,7 +148,8 @@ export const useAddLeap = (playerState: PlayerState): void => {
     },
     () => {
       addLeap(Direction.Up)
-    }
+    },
+    directionFromDiagonal
   )
 
   useGamepad({
