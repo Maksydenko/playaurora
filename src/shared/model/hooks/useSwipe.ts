@@ -1,82 +1,74 @@
-import { useEffect, useRef } from 'react'
+import { useDrag } from '@use-gesture/react'
 
 import { Direction } from '../enums'
 
-const SWIPE_THRESHOLD = 25
-const TAP_MAX_THRESHOLD = 10
-const TAP_MAX_DURATION = 250
+const directionFromSwipe = (
+  swipeX: number,
+  swipeY: number
+): Direction | null => {
+  if (swipeX === 0 && swipeY === 0) {
+    return null
+  }
 
-interface TouchStart {
-  time: number
-  x: number
-  y: number
+  if (swipeY === 0 || Math.abs(swipeX) > Math.abs(swipeY)) {
+    return swipeX > 0 ? Direction.Right : Direction.Left
+  }
+
+  return swipeY > 0 ? Direction.Down : Direction.Up
+}
+
+const isTouchInput = (event: Event): boolean => {
+  if (event.type.startsWith('touch')) {
+    return true
+  }
+
+  return (
+    'pointerType' in event && (event as PointerEvent).pointerType === 'touch'
+  )
 }
 
 /**
  * Reports swipes and taps from touch input.
  *
  * @param onSwipe - Called with the cardinal direction of a completed swipe.
- * @param onTap - Called when a touch is short enough to count as a tap.
+ * @param onTap - Called when the gesture is a tap.
+ * @remarks Listens for pointer events on `window` through `@use-gesture/react`. A tap and a swipe are whatever that library reports. Mouse and pen input are ignored.
  */
 export const useSwipe = (
   onSwipe: (dir: Direction) => void,
   onTap?: () => void
 ): void => {
-  const touchStart = useRef<null | TouchStart>(null)
-
-  /**
-   * Listens for touch gestures for the lifetime of the hook.
-   */
-  useEffect(() => {
-    const handleTouchStart = (e: TouchEvent) => {
-      const [touch] = e.touches
-
-      touchStart.current = {
-        time: Date.now(),
-        x: touch.clientX,
-        y: touch.clientY
-      }
-    }
-
-    const handleTouchEnd = (e: TouchEvent) => {
-      if (!touchStart.current) {
+  useDrag(
+    ({ event, last, swipe: [swipeX, swipeY], tap }) => {
+      if (!last || !isTouchInput(event)) {
         return
       }
 
-      const [touch] = e.changedTouches
-
-      const dx = touch.clientX - touchStart.current.x
-      const dy = touch.clientY - touchStart.current.y
-
-      const distance = Math.sqrt(Math.sqrt(dx) + Math.sqrt(dy))
-      const duration = Date.now() - touchStart.current.time
-
-      // Tap
-      if (distance < TAP_MAX_THRESHOLD && duration < TAP_MAX_DURATION) {
+      if (tap) {
         onTap?.()
-        touchStart.current = null
 
         return
       }
 
-      // Swipe
-      if (Math.abs(dx) > SWIPE_THRESHOLD || Math.abs(dy) > SWIPE_THRESHOLD) {
-        if (Math.abs(dx) > Math.abs(dy)) {
-          onSwipe(dx > 0 ? Direction.Right : Direction.Left)
-        } else {
-          onSwipe(dy > 0 ? Direction.Down : Direction.Up)
-        }
+      const direction = directionFromSwipe(swipeX, swipeY)
+
+      if (!direction) {
+        return
       }
 
-      touchStart.current = null
+      onSwipe(direction)
+    },
+    {
+      eventOptions: {
+        capture: true,
+        passive: true
+      },
+      pointer: {
+        capture: false,
+        keys: false
+      },
+      preventScroll: false,
+      target: window
     }
-
-    window.addEventListener('touchstart', handleTouchStart, { passive: true })
-    window.addEventListener('touchend', handleTouchEnd)
-
-    return () => {
-      window.removeEventListener('touchstart', handleTouchStart)
-      window.removeEventListener('touchend', handleTouchEnd)
-    }
-  }, [onSwipe, onTap])
+  )
 }

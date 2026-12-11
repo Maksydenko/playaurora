@@ -1,23 +1,23 @@
-import { useEffect } from 'react'
+import { useWheel as useGestureWheel } from '@use-gesture/react'
 
 /**
  * Calls `onScroll` with the wheel delta while the hook is mounted.
  *
  * @param onScroll - Receives the vertical wheel delta.
+ * @remarks Listens on `window` through `@use-gesture/react`.
  */
 export const useWheel = (onScroll: (deltaY: number) => void): void => {
-  /**
-   * Subscribes to window wheel events for the lifetime of the hook.
-   */
-  useEffect(() => {
-    const handleWheel = (e: WheelEvent) => {
-      onScroll(e.deltaY)
-    }
+  useGestureWheel(
+    ({ delta: [, deltaY], last }) => {
+      if (last || deltaY === 0) {
+        return
+      }
 
-    window.addEventListener('wheel', handleWheel, { passive: true })
-
-    return () => {
-      window.removeEventListener('wheel', handleWheel)
+      onScroll(deltaY)
+    },
+    {
+      eventOptions: { passive: true },
+      target: window
     }
-  }, [onScroll])
+  )
 }
