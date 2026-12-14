@@ -1,82 +1,94 @@
-import { useEffect, useRef } from 'react'
+import { useDrag } from '@use-gesture/react'
 
 import { Direction } from '../enums'
 
-const SWIPE_THRESHOLD = 25
-const TAP_MAX_THRESHOLD = 10
-const TAP_MAX_DURATION = 250
+const TAP_MAX_DURATION = 500
 
-interface TouchStart {
-  time: number
-  x: number
-  y: number
+const directionFromSwipe = (
+  swipeX: number,
+  swipeY: number
+): Direction | null => {
+  if (swipeX === 0 && swipeY === 0) {
+    return null
+  }
+
+  if (swipeY === 0 || Math.abs(swipeX) > Math.abs(swipeY)) {
+    return swipeX > 0 ? Direction.Right : Direction.Left
+  }
+
+  return swipeY > 0 ? Direction.Down : Direction.Up
+}
+
+const isTouchInput = (e: Event): boolean => {
+  if (e.type.startsWith('touch')) {
+    return true
+  }
+
+  return 'pointerType' in e && (e as PointerEvent).pointerType === 'touch'
 }
 
 /**
  * Reports swipes and taps from touch input.
  *
- * @param onSwipe - Called with the cardinal direction of a completed swipe.
- * @param onTap - Called when a touch is short enough to count as a tap.
+ * @param onSwipe - Called with the direction of a completed swipe.
+ * @param onTap - Called when the gesture is a short tap.
+ * @param toDirection - Maps the finger movement to a direction. Omit it to use the library swipe axis.
+ * @remarks Listens for touch events on `window` through `@use-gesture/react`. Pointer events are not used because the browser cancels them when an axis-aligned move starts a native pan, so straight swipes never end. The library marks a tap from distance alone, so a touch held longer than half a second is not a tap. Mouse and pen input are ignored.
  */
 export const useSwipe = (
   onSwipe: (dir: Direction) => void,
-  onTap?: () => void
+  onTap?: () => void,
+  toDirection?: (dx: number, dy: number) => Direction | null
 ): void => {
-  const touchStart = useRef<null | TouchStart>(null)
-
-  /**
-   * Listens for touch gestures for the lifetime of the hook.
-   */
-  useEffect(() => {
-    const handleTouchStart = (e: TouchEvent) => {
-      const [touch] = e.touches
-
-      touchStart.current = {
-        time: Date.now(),
-        x: touch.clientX,
-        y: touch.clientY
-      }
-    }
-
-    const handleTouchEnd = (e: TouchEvent) => {
-      if (!touchStart.current) {
+  useDrag(
+    ({
+      elapsedTime,
+      event,
+      last,
+      movement: [dx, dy],
+      swipe: [swipeX, swipeY],
+      tap
+    }) => {
+      if (!last || !isTouchInput(event)) {
         return
       }
 
-      const [touch] = e.changedTouches
-
-      const dx = touch.clientX - touchStart.current.x
-      const dy = touch.clientY - touchStart.current.y
-
-      const distance = Math.sqrt(Math.sqrt(dx) + Math.sqrt(dy))
-      const duration = Date.now() - touchStart.current.time
-
-      // Tap
-      if (distance < TAP_MAX_THRESHOLD && duration < TAP_MAX_DURATION) {
-        onTap?.()
-        touchStart.current = null
-
-        return
-      }
-
-      // Swipe
-      if (Math.abs(dx) > SWIPE_THRESHOLD || Math.abs(dy) > SWIPE_THRESHOLD) {
-        if (Math.abs(dx) > Math.abs(dy)) {
-          onSwipe(dx > 0 ? Direction.Right : Direction.Left)
-        } else {
-          onSwipe(dy > 0 ? Direction.Down : Direction.Up)
+      if (tap) {
+        if (elapsedTime > TAP_MAX_DURATION) {
+          return
         }
+
+        onTap?.()
+
+        return
       }
 
-      touchStart.current = null
-    }
+      if (toDirection && swipeX === 0 && swipeY === 0) {
+        return
+      }
 
-    window.addEventListener('touchstart', handleTouchStart, { passive: true })
-    window.addEventListener('touchend', handleTouchEnd)
+      const direction = toDirection
+        ? toDirection(dx, dy)
+        : directionFromSwipe(swipeX, swipeY)
 
-    return () => {
-      window.removeEventListener('touchstart', handleTouchStart)
-      window.removeEventListener('touchend', handleTouchEnd)
+      if (!direction) {
+        return
+      }
+
+      onSwipe(direction)
+    },
+    {
+      eventOptions: {
+        capture: true,
+        passive: true
+      },
+      pointer: {
+        capture: false,
+        keys: false,
+        touch: true
+      },
+      preventScroll: false,
+      target: window
     }
-  }, [onSwipe, onTap])
+  )
 }

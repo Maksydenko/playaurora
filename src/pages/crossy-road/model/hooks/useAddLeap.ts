@@ -1,4 +1,5 @@
 import { useAtomValue } from 'jotai'
+import { type OrthographicCamera, Vector3 } from 'three'
 
 import {
   Direction,
@@ -12,11 +13,48 @@ import { Tile } from '../../config'
 
 import { checkCanLeapTo } from '../utils'
 
-import { gameStateAtom } from '../atoms'
+import { cameraAtom, gameStateAtom } from '../atoms'
 
 import type { PlayerState } from '../types'
 
 const MAX_LEAPS_QUEUE = 2
+
+const GRID_AXES = [
+  [Direction.Up, new Vector3(0, 1, 0)],
+  [Direction.Right, new Vector3(1, 0, 0)],
+  [Direction.Down, new Vector3(0, -1, 0)],
+  [Direction.Left, new Vector3(-1, 0, 0)]
+] as const
+
+/**
+ * Maps a finger delta to the hop whose on-screen direction is closest to it. Positive y points down the screen.
+ *
+ * @remarks The camera is orthographic, so a grid axis keeps the same screen angle everywhere on the map. The axes are not 90 degrees apart on screen, so each hop gets the angles nearer to it than to its neighbours.
+ */
+const directionFromCamera = (
+  camera: OrthographicCamera,
+  dx: number,
+  dy: number
+): Direction | null => {
+  if (dx === 0 && dy === 0) {
+    return null
+  }
+
+  let closest: Direction | null = null
+  let closestCos = -Infinity
+
+  for (const [dir, axis] of GRID_AXES) {
+    const { x, y } = axis.clone().transformDirection(camera.matrixWorldInverse)
+    const cos = (x * dx - y * dy) / Math.hypot(x, y)
+
+    if (cos > closestCos) {
+      closest = dir
+      closestCos = cos
+    }
+  }
+
+  return closest
+}
 
 /**
  * Queues a hop from the keyboard, the gamepad, or a swipe.
@@ -25,6 +63,7 @@ const MAX_LEAPS_QUEUE = 2
  */
 export const useAddLeap = (playerState: PlayerState): void => {
   const gameState = useAtomValue(gameStateAtom)
+  const camera = useAtomValue(cameraAtom)
 
   const getTarget = (state: PlayerState) => {
     let { x, y } = state.position
@@ -119,7 +158,9 @@ export const useAddLeap = (playerState: PlayerState): void => {
     },
     () => {
       addLeap(Direction.Up)
-    }
+    },
+    (dx: number, dy: number) =>
+      camera ? directionFromCamera(camera, dx, dy) : null
   )
 
   useGamepad({
